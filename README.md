@@ -8,9 +8,9 @@
 >
 > **Target Networks:** Celo Mainnet (`Chain ID: 42220`) & Celo Sepolia (`Chain ID: 11142220`)
 
-[![Tests](https://img.shields.io/badge/Tests-30%2F30%20Passing-emerald)](https://github.com/Alafedoyinsola/ProcureYeti-Celo)
+[![Tests](https://img.shields.io/badge/Tests-57%20across%204%20suites-emerald)](https://github.com/Alafedoyinsola/ProcureYeti-Celo)
 [![EVM](https://img.shields.io/badge/EVM-Cancun%20Target-blue)](https://github.com/Alafedoyinsola/ProcureYeti-Celo)
-[![Altana SDK](https://img.shields.io/badge/Altana%20SDK-v1.1.0-purple)](https://altana.network)
+[![Altana SDK](https://img.shields.io/badge/Altana%20SDK-v1.2.0-purple)](https://altana.network)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
 ---
@@ -19,7 +19,7 @@
 
 To ensure complete clarity for hackathon judges, this project explicitly distinguishes between its four operational layers:
 
-1. **Local EVM Execution (Verified & Complete):** Smart contract logic (`ProcureYetiDisburser.sol`) is compiled with `solc` v0.8.28 for Cancun EVM and passes 30/30 automated local tests (7 unit tests and 23 in-memory Ganache EVM tests).
+1. **Local EVM Execution (Verified & Complete):** Smart contract logic (`ProcureYetiDisburser.sol`) is compiled with `solc` v0.8.28 for Cancun EVM and is covered by 57 automated local tests: 7 contract unit tests, 23 in-memory Ganache EVM tests, 25 attribution-gate / ERC-8004 tests and 2 execution-routing tests.
 2. **Dashboard Demonstration (Operational in Local Demo Mode):** The Next.js 16 web interface (`http://localhost:3000`) provides a fully interactive demo with simulated RFQs, deterministic Sentinel risk scoring, calldata generation, and decision receipts. All company names, suppliers, and personnel (*Apex Silicon Global, Elena Vance, David Kim*) are illustrative demo mock data.
 3. **Celo Testnet Configuration (Verified Interface):** Verified token parameters, Celo Sepolia contract manifests, and Altana SDK session builders are implemented and tested in source code.
 4. **Celo Mainnet Status (Pending & Execution-Gated):** The contract is **not yet deployed on Celo Mainnet**, the treasury is **not funded with live mainnet USDC**, and **ERC-8021 attribution remains unresolved**. Live mainnet execution is deliberately gated.
@@ -37,9 +37,10 @@ To ensure complete clarity for hackathon judges, this project explicitly disting
 8. [Critical Hackathon Attribution Status (Unresolved & Gated)](#critical-hackathon-attribution-status-unresolved--gated)
 9. [Screenshots & UI Verification](#screenshots--ui-verification)
 10. [Local Demo & Reproduction Guide](#local-demo--reproduction-guide)
-11. [Verification & Test Results (30/30 Passing)](#verification--test-results-3030-passing)
-12. [Technical Truthfulness & Capability Matrix](#technical-truthfulness--capability-matrix)
-13. [Submission Package & Video Demo](#submission-package--video-demo)
+11. [Configuration & Contract Deployment](#configuration--contract-deployment)
+12. [Verification & Test Results](#verification--test-results)
+13. [Technical Truthfulness & Capability Matrix](#technical-truthfulness--capability-matrix)
+14. [Submission Package & Video Demo](#submission-package--video-demo)
 
 ---
 
@@ -137,7 +138,7 @@ The smart contract router (`contracts/ProcureYetiDisburser.sol`) enforces immuta
 | `disbursePayment(address supplier, uint256 amount, string requisitionId)` | `nonReentrant onlyAuthorized` | Derives mandate ID from `(requisitionId, supplier)` and delegates to `_executeMandatePayment`. Prevents mandate bypass. |
 
 > [!NOTE]
-> **Deployment Status:** `ProcureYetiDisburser.sol` is fully verified on local Cancun EVM (30/30 tests pass). It is **not yet deployed on Celo Mainnet (`42220`)** and the contract treasury holds no live mainnet funds. In local demo mode, transactions prepare real calldata targeting a placeholder router address (`0xD15b805E8004081cE10c0eF62b2f2dC9fFDb7702`).
+> **Deployment Status:** `ProcureYetiDisburser.sol` is verified on a local Cancun EVM (in-memory Ganache test suite). It is **not yet deployed on Celo Mainnet (`42220`)** and the contract treasury holds no live mainnet funds. In local demo mode, transactions prepare real calldata targeting a placeholder router address (`0xD15b805E8004081cE10c0eF62b2f2dC9fFDb7702`).
 
 ### Contract Security Invariants:
 * **Checks-Effects-Interactions (CEI):** `m.isUsed = true` and `dailySpent[today] += amount` are updated **before** invoking `usdc.safeTransfer`.
@@ -149,7 +150,7 @@ The smart contract router (`contracts/ProcureYetiDisburser.sol`) enforces immuta
 
 ## Altana Agent Wallet Integration & Session Permissions
 
-ProcureYeti Sentinel integrates Altana Agent Wallets (`@altananetwork/sdk` v1.1.0) using EIP-7702 delegated smart accounts on Celo:
+ProcureYeti Sentinel integrates Altana Agent Wallets (`@altananetwork/sdk` v1.2.0) using EIP-7702 delegated smart accounts on Celo:
 
 ```typescript
 // Bounded session permissions generated in src/lib/altana/disburser.ts
@@ -189,7 +190,7 @@ ProcureYeti Sentinel operates on verified Celo stablecoins:
 * **Hackathon Attribution Tag:** `celo_43f4a9848a4b`
 * **Attribution Status:** **UNRESOLVED ON MAINNET.**
 * **Important Notice:** Having an attribution tag configured in source code does **not** constitute a qualifying credited transaction. No qualifying transactions have been verified on Celo Mainnet (`42220`).
-* **Technical Blocker:** Celo ERC-8021 (`@celo/attribution-tags` / `verifyTx`) parses the attribution tag from the trailing bytes of the **outermost transaction calldata envelope**. The Altana SDK v1.1.0 bundles operations inside an **Ithaca Porto / EIP-7702 relay transaction**. Appending the attribution tag to the inner execution call's calldata (inside `calls: [{ to, data }]`) does **not** place the tag at the end of the outer relay transaction submitted to Celo RPC. The official Celo attribution verifier fails to recognize inner calldata tags.
+* **Technical Blocker:** Celo ERC-8021 (`@celo/attribution-tags` / `verifyTx`) parses the attribution tag from the trailing bytes of the **outermost transaction calldata envelope**. The Altana SDK bundles operations inside an **Ithaca Porto / EIP-7702 relay transaction**. Appending the attribution tag to the inner execution call's calldata (inside `calls: [{ to, data }]`) does **not** place the tag at the end of the outer relay transaction submitted to Celo RPC. The official Celo attribution verifier fails to recognize inner calldata tags.
 
 ### The Protective Sentinel Policy
 To protect treasury funds and avoid broadcasting transactions that cannot be verified by the hackathon scoring engine:
@@ -229,7 +230,7 @@ cd ProcureYeti-Celo
 # 2. Install dependencies
 npm install
 
-# 3. Run complete test suite (7 unit + 23 in-memory Ganache EVM tests)
+# 3. Run the full test suite (4 suites, 57 tests)
 npm test
 
 # 4. Verify TypeScript and ESLint
@@ -250,44 +251,38 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 
 ---
 
-## Verification & Test Results (30/30 Passing)
+## Configuration & Contract Deployment
 
+Copy `.env.example` to `.env.local` (`cp .env.example .env.local`, or `Copy-Item` on PowerShell). The dashboard runs in local demo mode with no variables set.
+
+| Variable | Used by | Purpose |
+| :--- | :--- | :--- |
+| `NEXT_PUBLIC_DISBURSER_ADDRESS` | Dashboard | Deployed `ProcureYetiDisburser` address. Leave empty until a verified deployment exists |
+| `NEXT_PUBLIC_CHAIN_ID` | Dashboard | `42220` (Celo Mainnet) or `11142220` (Celo Sepolia) |
+| `NEXT_PUBLIC_CELO_SEPOLIA_RPC` | Deploy script | Optional RPC override (default `https://forno.celo-sepolia.celo-testnet.org`) |
+| `DEPLOYER_PRIVATE_KEY` (or `PRIVATE_KEY`) | Deploy script | Only needed for an explicitly authorized `--broadcast` deployment. Never commit it |
+
+The deploy script targets **Celo Sepolia** and is **dry-run by default**: it validates the USDC token, encodes the constructor and prints the deployment bytecode without signing anything.
+
+```bash
+npm run prepare:disburser                      # dry run, nothing broadcast
+node scripts/deploy-disburser.js --broadcast   # live Sepolia deploy (needs DEPLOYER_PRIVATE_KEY)
 ```
-> procureyeti-celo@0.1.0 test
-> node --test test/disburser.test.js test/evm-disburser.test.js
 
-✔ ProcureYetiDisburser - Contract Compilation and Bytecode Integrity (EVM Target: Cancun)
-✔ ProcureYetiDisburser - Function Selectors and Altana Session Alignment
-✔ ProcureYetiDisburser - Events and Custom Error Definitions
-✔ ProcureYetiDisburser - Calldata Encoding and Argument Preservation for Mandates
-✔ ProcureYetiDisburser - Business Logic Simulation & Safety Invariants
-✔ ProcureYetiDisburser - Altana Disburser Session Permissions Structure and Relay Gas Headroom
-✔ ProcureYetiDisburser - Router Internal Spend Invariance vs Altana Account Spend Limits
-✔ Setup 1: Deploy MockUSDC (6 decimals) and mint initial supply
-✔ Setup 2: Deploy ProcureYetiDisburser with production parameters
-✔ Setup 3: Setup Supplier Allowlist and Authorized Agent on EVM
-✔ 1. Valid Purchase Mandate Creation by Owner and View Functions
-✔ 2. Rejection of Mandate Creation by Non-Owner (Agent and Stranger)
-✔ 3. Rejection of Mandate Creation for Unapproved Supplier
-✔ 4. Successful Authorized Payment Against Mandate by Agent
-✔ 5. Rejection of Payment when Supplier does not match Mandate
-✔ 6. Rejection of Payment when Requisition ID does not match Mandate
-✔ 7. Rejection of Payment when Amount exceeds Mandate Authorized Limit
-✔ 8. Rejection of Payment when Amount is Zero
-✔ 9. Rejection of Payment Against Expired Mandate & Past Expiry Creation
-✔ 10. Rejection of Payment Against Revoked Mandate & Revocation Rules
-✔ 11. Rejection of Second Execution on Used Mandate (Replay Protection)
-✔ 12. Existing Autonomous Cap Enforcement ($500 limit for agent)
-✔ 13. Existing Single-Payment Cap Enforcement ($2,500 limit)
-✔ 14. Existing Daily Spending Cap Enforcement ($5,000 UTC calendar-day cap)
-✔ 15. Reentrancy Protection Enforcement (ReentrancyGuardReentrantCall)
-✔ 16. Failed Token Transfer Behaviour (SafeERC20FailedOperation)
-✔ 17. Verify disbursePayment strictly enforces Purchase Mandate governance
-✔ 18. Verify Altana Agent wallet USDC balance is untouched & router tracks all volume
-✔ 19. Autonomous Payment Path & Least Privilege Invariants
+Constructor arguments, compiler settings and post-deploy steps are in [`contracts/DEPLOYMENT.md`](contracts/DEPLOYMENT.md). The compiled ABI and bytecode are in [`contracts/ProcureYetiDisburser.json`](contracts/ProcureYetiDisburser.json).
 
-ℹ tests 30 | pass 30 | fail 0 (100% Pass)
-```
+---
+
+## Verification & Test Results
+
+`npm test` runs four `node:test` suites:
+
+| Suite | Tests | Coverage |
+| :--- | :---: | :--- |
+| [`test/disburser.test.js`](test/disburser.test.js) | 7 | Bytecode integrity (Cancun), selectors vs. Altana session scope, events and custom errors, calldata encoding, safety invariants, relay gas headroom |
+| [`test/evm-disburser.test.js`](test/evm-disburser.test.js) | 23 | Deploys MockUSDC and the disburser on in-memory Ganache, then exercises mandate creation, owner-only access, supplier/requisition/amount binding, expiry, revocation, replay burn, $500 / $2,500 / $5,000 caps, reentrancy and failed transfers |
+| [`test/attribution.test.js`](test/attribution.test.js) | 25 | Attribution execution gate, broadcast-proxy blocking, Altana SDK 1.2.0 attribution tagging, ERC-8004 metadata and registration calldata, receipt-aware Celo verifier |
+| [`test/execution.test.js`](test/execution.test.js) | 2 | Payments always route through the mandate engine; mandate preparation requires a configured disburser |
 
 ---
 
@@ -295,7 +290,7 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 
 | Protocol Capability | Implementation Status | Technical Reality |
 | :--- | :---: | :--- |
-| **Solidity Smart Contract** | **Verified (Local EVM)** | Production-ready contract compiled for Cancun EVM; verified on in-memory Ganache EVM (30/30 tests pass). |
+| **Solidity Smart Contract** | **Verified (Local EVM)** | Production-ready contract compiled for Cancun EVM; verified on an in-memory Ganache EVM. |
 | **Purchase Mandate Engine** | **Verified (Local EVM)** | Mandates strictly required; burns upon payment; CEI and SafeERC20 verified. |
 | **Altana Session Builder** | **Verified (Source Code)** | Session scoped exclusively to `disburseWithMandate` on router contract with 1 CELO gas fee headroom. |
 | **Deterministic Investigation** | **Verified (Local UI)** | 5 heuristic security rules, duplicate scanner, and price outlier spread evaluation. |
